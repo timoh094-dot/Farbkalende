@@ -1,0 +1,33 @@
+M6Y0XgKfFlEvl2zKrty2Lhv9FKcbRDpDC6QlhXsyS2A2PdonunO6v
+          RlKEMMdJqg8AZ3/i++1zU+ymBUuqvMS2hpAtEveE0myYeuJTicBipZY78L8fV0fFTsfDWnqwmgzVH84gErWqSXXhFFbMFQ1ZeFr7
+          q4bThzxZXKq2UJyw59wOiA2ZjltyLputsSsRmNlG9fnpm9Ck2aE6P2C2JZSWgLjYJpSjEaQCiitRDXdpnZR+NrOBTfxLz1ahNpDN
+          nWVwpXkA7fHVjTh7djAHU9K0DHIMDBivWEpfuiZmwbr9vF1w1pyETLGPk+mNIrMYU1h9P3aH5WR7HWQMWr8Nqwo2JksxY3Pa8TRF
+          90f5fr185AXzBPx0X1ztR3aXuax63RecfL1qTO6gzECUSXsn9imqSDgUPoAnxec/ei3Qs0+vz1aj8a+rY/fvOMYryiwxPnsnXfwV
+          uYHgeHqFYU/owWru3sGzAeXfWhFezfMIy9dnjYv0Ln6kiXK2JB54MrovE8hoXtCiKYCY7JQecKGzpF3jjge8+Oeh5DDaFx4tokkv
+          I9+7+3F2brGbNBZriE/zEzxvbdfNgOumCnydnzwzkxDkue0XqE8G/aD4aefYQE4AxPxA4sFNUGSmnZ58xR3lr8LQkXgdwLPpfIok
+          CbzL5ktyYBmAqXMUWlPfAtPOZnBmQ34opBgGSnUKVXDYaBugZtjWQQ1mcnuBlVwPoX/NdW2Igtgzjer+LdBJcdXkzarjq9Xz50ZN
+          4PMhMT/aotLiGMqpW164UT2vcdoPxgOAq0DdnI0un1N7v0m8OsiQp6np/p7NFBVYzlTZEK2PCzdQadBKqhXyVIqf9Cg+sWL2q8eq
+          Vdq3/OpllmyesvmzuPXZTfhMA/eodRXGNyRbem/BERi8aBbysV9rCPKtYRHvc1ldTUnF0BwAjYnlLExRTk3Vzt31hcU+hF6be0lX
+          aHLHNCN5NDBBWtv3qa3LJrx3PevEiddBpWpGlh+fku5eMtLZlAayt66t9QlZ5FUg54hJFQTqqpKeYOF+0A4GAbjEUy4+RkflhNkz
+          NvZMEip+0/iyrX7TzPv4yGvSYU2yzuoGgVSXzWXy96MmNlzQWERxz+jM8lkA+LqfRq4+v4LhNtEhLwZLOHxz09+dL47dNfXBTOSH
+          jh98wE3jVDDgj6e2gtBfyBGc2xbr1KhhARqSY9fc7uk8OO1kelCYRBwM4o+BytVJT4wN00bv90nAtB9RdnA1PdrpKjRT/nkN3VF1
+          uB0z/JvUqkiNZU7V4N0gtC6MSlneNtgVs1PnQfF8ugs1aDyxDG60kZRRW+8Lt/GffdcAdysHUN44BEeVR7olMAA0AhZjOz/avxq8
+          m3I70qINaem2rDuetz+DT1BNL8xGef9JQMHEFWb8QLQYAAAAADEl6aUh0W5dAAHunQGAgAWvXe3UscRn+wIAAAAABFla
+          PAKET
+          echo "195177117460e617afd2bda8d7d3c49c5bf31379016e419fc9e38a31da6466da  paket.tar.xz" | sha256sum -c - || { echo "::error::Der Text wurde nicht vollstaendig kopiert."; exit 1; }
+          mkdir -p quelle && tar -xJf paket.tar.xz -C quelle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: App bauen
+        run: gradle -p quelle/farbkalender assembleDebug --no-daemon
+      - name: App zum Herunterladen bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp quelle/farbkalender/app/build/outputs/apk/debug/app-debug.apk farbkalender.apk
+          gh release create "version-${{ github.run_number }}-${{ github.run_attempt }}" farbkalender.apk --title "Farbkalender ${{ github.run_number }}" --notes "farbkalender.apk antippen zum Herunterladen"
