@@ -25,6 +25,31 @@ jobs:
           [ "$ok" = 1 ] || exit 1
           mkdir -p quelle
           cat teil1.txt teil2.txt teil3.txt teil4.txt teil5.txt | tr -d ' \t\r\n' | base64 -d | tar -xJf - -C quelle
+      - name: Neuerungen einbauen
+        run: |
+          python3 - <<'ENDE'
+          import base64, glob, hashlib, json, lzma, pathlib, re, sys
+          def fehler(text):
+              print('::error::' + text)
+              sys.exit(1)
+          namen = sorted(glob.glob('aenderung*.txt'), key=lambda n: int(re.sub(r'\D', '', n) or 0))
+          if 'aenderung1.txt' not in namen:
+              fehler('aenderung1.txt fehlt')
+          for name in namen:
+              try:
+                  text = ''.join(open(name).read().split())
+                  daten = json.loads(lzma.decompress(base64.b64decode(text, validate=True)))
+              except Exception:
+                  fehler(name + ' ist unvollstaendig oder falsch')
+              for pfad, (teile, summe) in daten.items():
+                  datei = pathlib.Path('quelle', pfad)
+                  alt = datei.read_text(encoding='utf-8') if datei.exists() else ''
+                  neu = ''.join(t if isinstance(t, str) else alt[t[0]:t[0] + t[1]] for t in teile)
+                  if hashlib.sha256(neu.encode()).hexdigest() != summe:
+                      fehler(name + ' passt nicht zur App: ' + pfad)
+                  datei.parent.mkdir(parents=True, exist_ok=True)
+                  datei.write_text(neu, encoding='utf-8')
+          ENDE
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,4 +64,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp quelle/farbkalender/app/build/outputs/apk/debug/app-debug.apk farbkalender.apk
-          gh release create "version-${{ github.run_number }}-${{ github.run_attempt }}" farbkalender.apk --title "Farbkalender ${{ github.run_number }}" --notes "farbkalender.apk antippen zum Herunterladen"
+          gh release create "version-${{ github.run_number }}-${{ github.run_attempt }}" farbkalender.apk --title "Farbkalender Version $(grep -oP 'versionName "\K[^"]+' quelle/farbkalender/app/build.gradle)" --notes "farbkalender.apk antippen zum Herunterladen'
